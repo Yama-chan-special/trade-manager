@@ -3,7 +3,11 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JP TRADE">
+<meta name="theme-color" content="#0a0c10">
 <title>株式トレード管理システム</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Share+Tech+Mono&family=Zen+Kaku+Gothic+New:wght@300;400;700&display=swap');
@@ -310,9 +314,13 @@ overflow-y: auto;
 
   <header>
     <div class="logo-mark">株</div>
-    <div>
+    <div style="flex:1;">
       <h1><span>JP</span>TRADE — 日本株トレード管理システム</h1>
       <div class="header-sub">INVESTMENT PERFORMANCE TRACKER v1.0 | TAX: 20.315%</div>
+    </div>
+    <div id="save-indicator" style="font-family:var(--font-mono);font-size:10px;color:var(--muted);text-align:right;line-height:1.5;">
+      <div id="save-status">💾 自動保存</div>
+      <div id="trade-count-badge" style="color:var(--accent);">0件</div>
     </div>
   </header>
 
@@ -459,6 +467,36 @@ let trades = [];
 let results = null;
 let calDate = new Date();
 
+// ── localStorage 自動保存 ──────────────────────────
+const STORAGE_KEY = 'jptrade_trades_v1';
+
+function saveTrades() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));
+    const el = document.getElementById('save-status');
+    if (el) {
+      el.textContent = '✓ 保存済み';
+      el.style.color = 'var(--green)';
+      setTimeout(() => { el.textContent = '💾 自動保存'; el.style.color = 'var(--muted)'; }, 2000);
+    }
+  } catch(e) { console.warn('保存失敗:', e); }
+}
+
+function loadTrades() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      trades = JSON.parse(raw);
+      updateTradeCountBadge();
+    }
+  } catch(e) { trades = []; }
+}
+
+function updateTradeCountBadge() {
+  const el = document.getElementById('trade-count-badge');
+  if (el) el.textContent = trades.length + '件';
+}
+
 function switchTab(name) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -486,11 +524,15 @@ function addTrade() {
     return;
   }
   trades.push({ date, ticker, type, price, qty, fee, note, id: Date.now() });
+  saveTrades();
+  updateTradeCountBadge();
   renderTradeTable();
 }
 
 function deleteTrade(id) {
   trades = trades.filter(t => t.id !== id);
+  saveTrades();
+  updateTradeCountBadge();
   renderTradeTable();
 }
 
@@ -498,6 +540,8 @@ function clearAll() {
   if (confirm('全トレードを削除しますか？')) {
     trades = [];
     results = null;
+    saveTrades();
+    updateTradeCountBadge();
     renderTradeTable();
     document.getElementById('json-out').textContent = '// 「計算実行」ボタンを押してください';
     document.getElementById('summary-cards').innerHTML = '<div class="stat-card"><div class="stat-label">NO DATA</div><div class="stat-value neutral">—</div></div>';
@@ -801,13 +845,18 @@ function loadDemo() {
     { id: 10,date: '2025-03-10T14:00', ticker: '4519', type: 'sell', price: 3900, qty: 100, fee: 770, note: '中外製薬売り' },
   ];
   renderTradeTable();
+  saveTrades();
+  updateTradeCountBadge();
   calDate = new Date('2025-02-01');
   alert('デモデータを読み込みました。「計算実行」を押してください。');
 }
 
-// Set default datetime
+// ── 起動時にlocalStorageからデータを復元 ──
+loadTrades();
 document.getElementById('f-date').value = new Date().toISOString().slice(0, 16);
+renderTradeTable();
 renderCalendar();
+if (trades.length > 0) calculate();
 </script>
 
 </body>
