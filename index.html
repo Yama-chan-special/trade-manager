@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>株式トレード管理システム</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Share+Tech+Mono&family=Zen+Kaku+Gothic+New:wght@300;400;700&display=swap');
+
+:root {
+–bg: #0a0c10;
+–bg2: #0f1318;
+–bg3: #161b24;
+–border: #1e2a3a;
+–accent: #00d4ff;
+–accent2: #00ff88;
+–red: #ff4466;
+–green: #00e87a;
+–yellow: #ffd700;
+–text: #c8d8e8;
+–muted: #4a6080;
+–font-mono: ‘Share Tech Mono’, monospace;
+–font-body: ‘Noto Sans JP’, sans-serif;
+–font-head: ‘Zen Kaku Gothic New’, sans-serif;
+}
+
+- { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: var(–font-body);
+font-size: 13px;
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background:
+radial-gradient(ellipse 60% 40% at 20% 10%, rgba(0,212,255,0.04) 0%, transparent 60%),
+radial-gradient(ellipse 40% 60% at 80% 80%, rgba(0,232,122,0.03) 0%, transparent 60%);
+pointer-events: none;
+z-index: 0;
+}
+
+.scanlines {
+position: fixed;
+inset: 0;
+background: repeating-linear-gradient(
+0deg,
+transparent,
+transparent 2px,
+rgba(0,0,0,0.08) 2px,
+rgba(0,0,0,0.08) 4px
+);
+pointer-events: none;
+z-index: 0;
+}
+
+.app { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+/* HEADER */
+header {
+display: flex;
+align-items: center;
+gap: 16px;
+padding: 20px 0 24px;
+border-bottom: 1px solid var(–border);
+margin-bottom: 24px;
+}
+.logo-mark {
+width: 40px; height: 40px;
+border: 2px solid var(–accent);
+display: flex; align-items: center; justify-content: center;
+font-family: var(–font-mono);
+color: var(–accent);
+font-size: 18px;
+position: relative;
+clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+h1 {
+font-family: var(–font-head);
+font-weight: 700;
+font-size: 20px;
+letter-spacing: 0.08em;
+color: #fff;
+}
+h1 span { color: var(–accent); }
+.header-sub { font-family: var(–font-mono); font-size: 10px; color: var(–muted); letter-spacing: 0.12em; margin-top: 2px; }
+
+/* TABS */
+.tabs { display: flex; gap: 2px; margin-bottom: 20px; background: var(–bg2); border: 1px solid var(–border); padding: 4px; border-radius: 4px; }
+.tab-btn {
+flex: 1; padding: 8px 12px; background: transparent; border: none;
+color: var(–muted); font-family: var(–font-mono); font-size: 11px;
+letter-spacing: 0.08em; cursor: pointer; border-radius: 2px; transition: all 0.2s;
+}
+.tab-btn.active { background: var(–bg3); color: var(–accent); border: 1px solid var(–accent); border-opacity: 0.5; }
+.tab-btn:hover:not(.active) { color: var(–text); background: rgba(255,255,255,0.03); }
+
+/* SECTIONS */
+.section { display: none; }
+.section.active { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* INPUT SECTION */
+.input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.input-card {
+background: var(–bg2);
+border: 1px solid var(–border);
+border-radius: 4px;
+padding: 20px;
+}
+.card-label {
+font-family: var(–font-mono);
+font-size: 10px;
+color: var(–accent);
+letter-spacing: 0.15em;
+margin-bottom: 14px;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+.card-label::after { content: ‘’; flex: 1; height: 1px; background: var(–border); }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.form-row.trio { grid-template-columns: 1fr 1fr 1fr; }
+.form-row.quad { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+label { font-size: 10px; color: var(–muted); letter-spacing: 0.05em; }
+input, select {
+background: var(–bg);
+border: 1px solid var(–border);
+color: var(–text);
+padding: 7px 10px;
+font-family: var(–font-mono);
+font-size: 12px;
+border-radius: 2px;
+outline: none;
+transition: border-color 0.2s;
+}
+input:focus, select:focus { border-color: var(–accent); }
+select option { background: var(–bg2); }
+
+.btn {
+padding: 9px 20px;
+font-family: var(–font-mono);
+font-size: 11px;
+letter-spacing: 0.1em;
+border: none;
+border-radius: 2px;
+cursor: pointer;
+transition: all 0.2s;
+}
+.btn-primary {
+background: var(–accent);
+color: #000;
+clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+}
+.btn-primary:hover { background: #33ddff; transform: translateY(-1px); }
+.btn-danger { background: transparent; color: var(–red); border: 1px solid var(–red); }
+.btn-danger:hover { background: rgba(255,68,102,0.1); }
+.btn-success { background: var(–green); color: #000; }
+.btn-success:hover { background: #33ffaa; }
+
+.btn-row { display: flex; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+
+/* TRADE TABLE */
+.trade-table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+font-family: var(–font-mono);
+font-size: 10px;
+color: var(–muted);
+letter-spacing: 0.1em;
+padding: 8px 10px;
+text-align: left;
+border-bottom: 1px solid var(–border);
+white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid rgba(30,42,58,0.6); transition: background 0.15s; }
+tbody tr:hover { background: rgba(0,212,255,0.03); }
+tbody td { padding: 9px 10px; font-family: var(–font-mono); font-size: 12px; }
+.badge {
+display: inline-block; padding: 2px 8px; font-size: 10px; border-radius: 2px;
+font-family: var(–font-mono); letter-spacing: 0.05em;
+}
+.badge-buy { background: rgba(0,232,122,0.15); color: var(–green); border: 1px solid rgba(0,232,122,0.3); }
+.badge-sell { background: rgba(255,68,102,0.15); color: var(–red); border: 1px solid rgba(255,68,102,0.3); }
+.del-btn {
+background: none; border: none; color: var(–muted); cursor: pointer;
+font-size: 14px; padding: 2px 6px; border-radius: 2px; transition: color 0.15s;
+}
+.del-btn:hover { color: var(–red); }
+
+/* SUMMARY CARDS */
+.summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.stat-card {
+background: var(–bg2);
+border: 1px solid var(–border);
+border-radius: 4px;
+padding: 16px 20px;
+position: relative;
+overflow: hidden;
+}
+.stat-card::before {
+content: ‘’;
+position: absolute;
+top: 0; left: 0; right: 0;
+height: 2px;
+background: linear-gradient(90deg, transparent, var(–accent), transparent);
+opacity: 0.5;
+}
+.stat-card.green::before { background: linear-gradient(90deg, transparent, var(–green), transparent); }
+.stat-card.red::before { background: linear-gradient(90deg, transparent, var(–red), transparent); }
+.stat-card.yellow::before { background: linear-gradient(90deg, transparent, var(–yellow), transparent); }
+.stat-label { font-family: var(–font-mono); font-size: 9px; color: var(–muted); letter-spacing: 0.15em; margin-bottom: 8px; }
+.stat-value { font-family: var(–font-mono); font-size: 22px; font-weight: 700; }
+.stat-value.positive { color: var(–green); }
+.stat-value.negative { color: var(–red); }
+.stat-value.neutral { color: var(–accent); }
+.stat-sub { font-family: var(–font-mono); font-size: 10px; color: var(–muted); margin-top: 4px; }
+
+/* RESULT TABLE */
+.result-section { background: var(–bg2); border: 1px solid var(–border); border-radius: 4px; overflow: hidden; }
+.result-header {
+padding: 12px 16px;
+border-bottom: 1px solid var(–border);
+font-family: var(–font-mono);
+font-size: 10px;
+color: var(–accent);
+letter-spacing: 0.15em;
+display: flex; align-items: center; gap: 8px;
+}
+.pnl-positive { color: var(–green); }
+.pnl-negative { color: var(–red); }
+
+/* CALENDAR */
+.calendar-wrap { background: var(–bg2); border: 1px solid var(–border); border-radius: 4px; padding: 16px; }
+.cal-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.cal-nav-btn { background: var(–bg3); border: 1px solid var(–border); color: var(–text); padding: 6px 14px; cursor: pointer; font-family: var(–font-mono); font-size: 11px; border-radius: 2px; }
+.cal-nav-btn:hover { border-color: var(–accent); color: var(–accent); }
+.cal-month { font-family: var(–font-head); font-size: 18px; font-weight: 700; color: #fff; flex: 1; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-day-head { text-align: center; padding: 6px; font-family: var(–font-mono); font-size: 10px; color: var(–muted); }
+.cal-cell {
+min-height: 60px;
+background: var(–bg3);
+border: 1px solid var(–border);
+border-radius: 2px;
+padding: 6px;
+position: relative;
+}
+.cal-cell.empty { background: var(–bg2); border-color: transparent; }
+.cal-cell.today { border-color: var(–accent); }
+.cal-date { font-family: var(–font-mono); font-size: 10px; color: var(–muted); }
+.cal-pnl { font-family: var(–font-mono); font-size: 11px; font-weight: 700; margin-top: 4px; }
+.cal-pnl.pos { color: var(–green); }
+.cal-pnl.neg { color: var(–red); }
+.cal-cell.has-trade { border-color: rgba(0,212,255,0.2); }
+
+/* JSON OUTPUT */
+.json-out {
+background: var(–bg);
+border: 1px solid var(–border);
+border-radius: 4px;
+padding: 16px;
+font-family: var(–font-mono);
+font-size: 11px;
+line-height: 1.7;
+white-space: pre;
+overflow-x: auto;
+color: #8899aa;
+max-height: 500px;
+overflow-y: auto;
+}
+.json-key { color: var(–accent); }
+.json-str { color: var(–yellow); }
+.json-num { color: var(–green); }
+.json-neg { color: var(–red); }
+
+/* WARNINGS */
+.warning-box { background: rgba(255,215,0,0.05); border: 1px solid rgba(255,215,0,0.3); border-radius: 4px; padding: 10px 14px; margin-bottom: 12px; font-size: 12px; color: var(–yellow); }
+.warning-box::before { content: ’⚠ ’; }
+
+.empty-state { text-align: center; padding: 40px; color: var(–muted); font-family: var(–font-mono); font-size: 12px; }
+.empty-state .big { font-size: 32px; margin-bottom: 8px; color: var(–border); }
+
+/* DEMO DATA BTN */
+.demo-btn { font-size: 11px; color: var(–muted); background: none; border: 1px dashed var(–border); padding: 6px 12px; cursor: pointer; border-radius: 2px; font-family: var(–font-mono); transition: all 0.2s; }
+.demo-btn:hover { border-color: var(–accent); color: var(–accent); }
+
+.flex-between { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+
+@media (max-width: 700px) {
+.input-grid { grid-template-columns: 1fr; }
+.summary-grid { grid-template-columns: 1fr 1fr; }
+.form-row.quad { grid-template-columns: 1fr 1fr; }
+}
+</style>
+
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="app">
+
+  <header>
+    <div class="logo-mark">株</div>
+    <div>
+      <h1><span>JP</span>TRADE — 日本株トレード管理システム</h1>
+      <div class="header-sub">INVESTMENT PERFORMANCE TRACKER v1.0 | TAX: 20.315%</div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('input')">▶ 入力</button>
+    <button class="tab-btn" onclick="switchTab('result')">▶ 分析結果</button>
+    <button class="tab-btn" onclick="switchTab('calendar')">▶ カレンダー</button>
+    <button class="tab-btn" onclick="switchTab('json')">▶ JSON出力</button>
+  </div>
+
+  <!-- INPUT TAB -->
+
+  <div class="section active" id="tab-input">
+    <div class="input-grid">
+      <div class="input-card">
+        <div class="card-label">トレード入力</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>日時</label>
+            <input type="datetime-local" id="f-date">
+          </div>
+          <div class="form-group">
+            <label>銘柄コード</label>
+            <input type="text" id="f-ticker" placeholder="例: 7203">
+          </div>
+        </div>
+        <div class="form-row trio">
+          <div class="form-group">
+            <label>売買区分</label>
+            <select id="f-type">
+              <option value="buy">買い</option>
+              <option value="sell">売り</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>価格 (円)</label>
+            <input type="number" id="f-price" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label>株数</label>
+            <input type="number" id="f-qty" placeholder="100">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>手数料 (円)</label>
+            <input type="number" id="f-fee" placeholder="0" value="0">
+          </div>
+          <div class="form-group">
+            <label>備考</label>
+            <input type="text" id="f-note" placeholder="任意">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="demo-btn" onclick="loadDemo()">デモデータ読込</button>
+          <button class="btn btn-primary" onclick="addTrade()">＋ 追加</button>
+        </div>
+      </div>
+
+```
+  <div class="input-card">
+    <div class="card-label">入力済みトレード一覧</div>
+    <div class="trade-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>日付</th><th>銘柄</th><th>区分</th><th>価格</th><th>株数</th><th>手数料</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="trade-tbody">
+          <tr><td colspan="7" class="empty-state"><div class="big">—</div>トレードなし</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="btn-row" style="margin-top:12px;">
+      <button class="btn btn-success" onclick="calculate()">▶ 計算実行</button>
+      <button class="btn btn-danger" onclick="clearAll()">クリア</button>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- RESULT TAB -->
+
+  <div class="section" id="tab-result">
+    <div id="warnings-area"></div>
+    <div class="summary-grid" id="summary-cards">
+      <div class="stat-card"><div class="stat-label">NO DATA</div><div class="stat-value neutral">—</div></div>
+    </div>
+    <div class="result-section">
+      <div class="result-header">◆ トレード別損益（ペア計算）</div>
+      <div class="trade-table-wrap">
+        <table>
+          <thead><tr>
+            <th>銘柄</th><th>買日</th><th>売日</th><th>買価格</th><th>売価格</th>
+            <th>株数</th><th>手数料計</th><th>税引前損益</th><th>税引後損益</th><th>判定</th>
+          </tr></thead>
+          <tbody id="result-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div style="margin-top:16px;" class="result-section">
+      <div class="result-header">◆ 日別損益サマリー</div>
+      <div class="trade-table-wrap">
+        <table>
+          <thead><tr><th>日付</th><th>損益（税引前）</th><th>損益（税引後）</th></tr></thead>
+          <tbody id="daily-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALENDAR TAB -->
+
+  <div class="section" id="tab-calendar">
+    <div class="calendar-wrap">
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="calPrev()">◀</button>
+        <div class="cal-month" id="cal-month-label">—</div>
+        <button class="cal-nav-btn" onclick="calNext()">▶</button>
+      </div>
+      <div class="cal-grid" id="cal-days-head"></div>
+      <div class="cal-grid" id="cal-grid" style="margin-top:2px;"></div>
+    </div>
+  </div>
+
+  <!-- JSON TAB -->
+
+  <div class="section" id="tab-json">
+    <div class="flex-between">
+      <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">JSON OUTPUT — 計算済みデータ</div>
+      <button class="btn btn-primary" onclick="copyJson()" style="font-size:10px;padding:6px 14px;">コピー</button>
+    </div>
+    <div class="json-out" id="json-out">// 「計算実行」ボタンを押してください</div>
+  </div>
+
+</div>
+
+<script>
+const TAX_RATE = 0.20315;
+let trades = [];
+let results = null;
+let calDate = new Date();
+
+function switchTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'calendar') renderCalendar();
+}
+
+function fmt(n) {
+  return (n >= 0 ? '+' : '') + Math.round(n).toLocaleString('ja-JP') + '円';
+}
+function fmtAbs(n) { return Math.round(n).toLocaleString('ja-JP') + '円'; }
+
+function addTrade() {
+  const date = document.getElementById('f-date').value;
+  const ticker = document.getElementById('f-ticker').value.trim();
+  const type = document.getElementById('f-type').value;
+  const price = parseFloat(document.getElementById('f-price').value);
+  const qty = parseInt(document.getElementById('f-qty').value);
+  const fee = parseFloat(document.getElementById('f-fee').value) || 0;
+  const note = document.getElementById('f-note').value;
+
+  if (!date || !ticker || isNaN(price) || isNaN(qty) || price <= 0 || qty <= 0) {
+    alert('必須項目を正しく入力してください');
+    return;
+  }
+  trades.push({ date, ticker, type, price, qty, fee, note, id: Date.now() });
+  renderTradeTable();
+}
+
+function deleteTrade(id) {
+  trades = trades.filter(t => t.id !== id);
+  renderTradeTable();
+}
+
+function clearAll() {
+  if (confirm('全トレードを削除しますか？')) {
+    trades = [];
+    results = null;
+    renderTradeTable();
+    document.getElementById('json-out').textContent = '// 「計算実行」ボタンを押してください';
+    document.getElementById('summary-cards').innerHTML = '<div class="stat-card"><div class="stat-label">NO DATA</div><div class="stat-value neutral">—</div></div>';
+    document.getElementById('result-tbody').innerHTML = '';
+    document.getElementById('daily-tbody').innerHTML = '';
+  }
+}
+
+function renderTradeTable() {
+  const tbody = document.getElementById('trade-tbody');
+  if (trades.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-state"><div class="big">—</div>トレードなし</td></tr>';
+    return;
+  }
+  tbody.innerHTML = trades.map(t => `
+    <tr>
+      <td>${t.date.replace('T', ' ')}</td>
+      <td style="color:var(--accent);font-weight:700;">${t.ticker}</td>
+      <td><span class="badge ${t.type === 'buy' ? 'badge-buy' : 'badge-sell'}">${t.type === 'buy' ? '買' : '売'}</span></td>
+      <td>${t.price.toLocaleString()}円</td>
+      <td>${t.qty.toLocaleString()}株</td>
+      <td>${t.fee.toLocaleString()}円</td>
+      <td><button class="del-btn" onclick="deleteTrade(${t.id})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function calculate() {
+  if (trades.length === 0) { alert('トレードを入力してください'); return; }
+
+  // Sort by date
+  const sorted = [...trades].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  // Group by ticker
+  const byTicker = {};
+  sorted.forEach(t => {
+    if (!byTicker[t.ticker]) byTicker[t.ticker] = [];
+    byTicker[t.ticker].push(t);
+  });
+
+  const tradePairs = [];
+  const warnings = [];
+  const dailyMap = {};
+
+  // Match buy/sell pairs (FIFO)
+  Object.entries(byTicker).forEach(([ticker, txns]) => {
+    const buyQueue = [];
+    txns.forEach(t => {
+      if (t.type === 'buy') {
+        buyQueue.push({ ...t, remaining: t.qty });
+      } else {
+        let sellQty = t.qty;
+        let sellFeeAlloc = t.fee;
+        while (sellQty > 0 && buyQueue.length > 0) {
+          const buy = buyQueue[0];
+          const matchQty = Math.min(buy.remaining, sellQty);
+          const buyFeeAlloc = (matchQty / buy.qty) * buy.fee;
+          const sellFeeAllocPart = (matchQty / t.qty) * sellFeeAlloc;
+
+          const buyAmount = buy.price * matchQty;
+          const sellAmount = t.price * matchQty;
+          const totalFee = buyFeeAlloc + sellFeeAllocPart;
+          const pnlBefore = sellAmount - buyAmount - totalFee;
+          const tax = pnlBefore > 0 ? pnlBefore * TAX_RATE : 0;
+          const pnlAfter = pnlBefore - tax;
+
+          // Anomaly check
+          if (t.price < buy.price * 0.5 || t.price > buy.price * 2) {
+            warnings.push(`${ticker}: 売買価格が大きく乖離しています（買:${buy.price}円 → 売:${t.price}円）`);
+          }
+          if (matchQty > 10000) {
+            warnings.push(`${ticker}: 大量株数（${matchQty}株）のトレードが含まれています`);
+          }
+
+          const dateKey = t.date.split('T')[0];
+          if (!dailyMap[dateKey]) dailyMap[dateKey] = { pnlBefore: 0, pnlAfter: 0 };
+          dailyMap[dateKey].pnlBefore += pnlBefore;
+          dailyMap[dateKey].pnlAfter += pnlAfter;
+
+          tradePairs.push({
+            ticker,
+            buyDate: buy.date.split('T')[0],
+            sellDate: t.date.split('T')[0],
+            buyPrice: buy.price,
+            sellPrice: t.price,
+            qty: matchQty,
+            totalFee: Math.round(totalFee),
+            pnlBefore: Math.round(pnlBefore),
+            pnlAfter: Math.round(pnlAfter),
+            win: pnlBefore >= 0
+          });
+
+          buy.remaining -= matchQty;
+          sellQty -= matchQty;
+          if (buy.remaining === 0) buyQueue.shift();
+        }
+        if (sellQty > 0) {
+          warnings.push(`${ticker}: 対応する買いがない売りトレードがあります（${sellQty}株分）`);
+        }
+      }
+    });
+    if (buyQueue.some(b => b.remaining > 0)) {
+      warnings.push(`${ticker}: 未決済の買いポジションがあります`);
+    }
+  });
+
+  // Summary
+  const wins = tradePairs.filter(t => t.win);
+  const losses = tradePairs.filter(t => !t.win);
+  const totalBefore = tradePairs.reduce((s, t) => s + t.pnlBefore, 0);
+  const totalAfter = tradePairs.reduce((s, t) => s + t.pnlAfter, 0);
+  const winRate = tradePairs.length > 0 ? (wins.length / tradePairs.length * 100).toFixed(1) : 0;
+  const avgProfit = wins.length > 0 ? wins.reduce((s, t) => s + t.pnlBefore, 0) / wins.length : 0;
+  const avgLoss = losses.length > 0 ? Math.abs(losses.reduce((s, t) => s + t.pnlBefore, 0) / losses.length) : 0;
+  const rrRatio = avgLoss > 0 ? (avgProfit / avgLoss).toFixed(2) : '∞';
+
+  const daily = Object.entries(dailyMap).sort().map(([date, v]) => ({
+    date,
+    pnl: Math.round(v.pnlBefore),
+    pnlAfter: Math.round(v.pnlAfter)
+  }));
+
+  results = { tradePairs, totalBefore, totalAfter, winRate, avgProfit, avgLoss, rrRatio, daily, warnings };
+
+  renderResults();
+  renderCalendar();
+  renderJson();
+  switchTab('result');
+  document.querySelectorAll('.tab-btn')[1].classList.add('active');
+  document.querySelectorAll('.tab-btn')[0].classList.remove('active');
+}
+
+function renderResults() {
+  if (!results) return;
+  const { tradePairs, totalBefore, totalAfter, winRate, avgProfit, avgLoss, rrRatio, daily, warnings } = results;
+
+  // Warnings
+  const warnArea = document.getElementById('warnings-area');
+  warnArea.innerHTML = warnings.map(w => `<div class="warning-box">${w}</div>`).join('');
+
+  // Summary cards
+  const isPositive = totalBefore >= 0;
+  document.getElementById('summary-cards').innerHTML = `
+    <div class="stat-card ${isPositive ? 'green' : 'red'}">
+      <div class="stat-label">TOTAL PNL (税引前)</div>
+      <div class="stat-value ${isPositive ? 'positive' : 'negative'}">${fmt(totalBefore)}</div>
+      <div class="stat-sub">税引後: ${fmt(totalAfter)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">WIN RATE / トレード数</div>
+      <div class="stat-value neutral">${winRate}%</div>
+      <div class="stat-sub">${results.tradePairs.filter(t=>t.win).length}勝 ${results.tradePairs.filter(t=>!t.win).length}敗 (計${tradePairs.length})</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-label">RISK / REWARD RATIO</div>
+      <div class="stat-value" style="color:var(--yellow);">${rrRatio}</div>
+      <div class="stat-sub">平均利益 ${fmtAbs(avgProfit)} / 平均損失 ${fmtAbs(avgLoss)}</div>
+    </div>
+  `;
+
+  // Trade result table
+  document.getElementById('result-tbody').innerHTML = tradePairs.map(t => `
+    <tr>
+      <td style="color:var(--accent);font-weight:700;">${t.ticker}</td>
+      <td>${t.buyDate}</td><td>${t.sellDate}</td>
+      <td>${t.buyPrice.toLocaleString()}円</td>
+      <td>${t.sellPrice.toLocaleString()}円</td>
+      <td>${t.qty.toLocaleString()}株</td>
+      <td>${t.totalFee.toLocaleString()}円</td>
+      <td class="${t.pnlBefore >= 0 ? 'pnl-positive' : 'pnl-negative'}">${fmt(t.pnlBefore)}</td>
+      <td class="${t.pnlAfter >= 0 ? 'pnl-positive' : 'pnl-negative'}">${fmt(t.pnlAfter)}</td>
+      <td><span class="badge ${t.win ? 'badge-buy' : 'badge-sell'}">${t.win ? '✓ 利益' : '✗ 損失'}</span></td>
+    </tr>
+  `).join('');
+
+  // Daily table
+  document.getElementById('daily-tbody').innerHTML = daily.map(d => `
+    <tr>
+      <td style="font-family:var(--font-mono)">${d.date}</td>
+      <td class="${d.pnl >= 0 ? 'pnl-positive' : 'pnl-negative'}">${fmt(d.pnl)}</td>
+      <td class="${d.pnlAfter >= 0 ? 'pnl-positive' : 'pnl-negative'}">${fmt(d.pnlAfter)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderCalendar() {
+  const days = ['日','月','火','水','木','金','土'];
+  const head = document.getElementById('cal-days-head');
+  head.innerHTML = days.map(d => `<div class="cal-day-head">${d}</div>`).join('');
+
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth();
+  document.getElementById('cal-month-label').textContent = `${year}年 ${month + 1}月`;
+
+  const first = new Date(year, month, 1).getDay();
+  const last = new Date(year, month + 1, 0).getDate();
+  const today = new Date();
+
+  // Build daily pnl map
+  const pnlMap = {};
+  if (results) {
+    results.daily.forEach(d => { pnlMap[d.date] = d.pnl; });
+  }
+
+  const grid = document.getElementById('cal-grid');
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<div class="cal-cell empty"></div>';
+  for (let d = 1; d <= last; d++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const pnl = pnlMap[dateStr];
+    const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === d;
+    const hasTrade = pnl !== undefined;
+    cells += `
+      <div class="cal-cell ${isToday ? 'today' : ''} ${hasTrade ? 'has-trade' : ''}">
+        <div class="cal-date">${d}</div>
+        ${hasTrade ? `<div class="cal-pnl ${pnl >= 0 ? 'pos' : 'neg'}">${pnl >= 0 ? '+' : ''}${Math.round(pnl/1000)}k</div>` : ''}
+      </div>
+    `;
+  }
+  grid.innerHTML = cells;
+}
+
+function calPrev() { calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); }
+function calNext() { calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); }
+
+function renderJson() {
+  if (!results) return;
+  const { tradePairs, totalBefore, totalAfter, winRate, avgProfit, avgLoss, rrRatio, daily } = results;
+
+  const output = {
+    summary: {
+      total_profit_before_tax: Math.round(totalBefore),
+      total_profit_after_tax: Math.round(totalAfter),
+      win_rate: winRate + '%',
+      average_profit: Math.round(avgProfit),
+      average_loss: Math.round(avgLoss),
+      risk_reward_ratio: rrRatio,
+      tax_rate: '20.315%',
+      trade_count: tradePairs.length
+    },
+    daily_pnl: daily.map(d => ({ date: d.date, pnl: d.pnl, pnl_after_tax: d.pnlAfter })),
+    trades: tradePairs.map(t => ({
+      ticker: t.ticker,
+      buy_date: t.buyDate,
+      sell_date: t.sellDate,
+      qty: t.qty,
+      buy_price: t.buyPrice,
+      sell_price: t.sellPrice,
+      total_fee: t.totalFee,
+      profit_before_tax: t.pnlBefore,
+      profit_after_tax: t.pnlAfter,
+      result: t.win ? 'WIN' : 'LOSS'
+    }))
+  };
+
+  const raw = JSON.stringify(output, null, 2);
+  // Syntax highlight
+  const highlighted = raw
+    .replace(/("[\w_]+")\s*:/g, '<span class="json-key">$1</span>:')
+    .replace(/:\s*"([^"]+)"/g, ': <span class="json-str">"$1"</span>')
+    .replace(/:\s*(-?\d+\.?\d*)/g, (m, n) => n < 0
+      ? `: <span class="json-neg">${n}</span>`
+      : `: <span class="json-num">${n}</span>`);
+  document.getElementById('json-out').innerHTML = highlighted;
+}
+
+function copyJson() {
+  if (!results) { alert('先に計算してください'); return; }
+  const { tradePairs, totalBefore, totalAfter, winRate, avgProfit, avgLoss, rrRatio, daily } = results;
+  const output = {
+    summary: {
+      total_profit_before_tax: Math.round(totalBefore),
+      total_profit_after_tax: Math.round(totalAfter),
+      win_rate: winRate + '%',
+      average_profit: Math.round(avgProfit),
+      average_loss: Math.round(avgLoss),
+      risk_reward_ratio: rrRatio,
+      tax_rate: '20.315%'
+    },
+    daily_pnl: daily.map(d => ({ date: d.date, pnl: d.pnl, pnl_after_tax: d.pnlAfter })),
+    trades: tradePairs.map(t => ({
+      ticker: t.ticker,
+      profit_before_tax: t.pnlBefore,
+      profit_after_tax: t.pnlAfter
+    }))
+  };
+  navigator.clipboard.writeText(JSON.stringify(output, null, 2)).then(() => alert('コピーしました'));
+}
+
+function loadDemo() {
+  trades = [
+    { id: 1, date: '2025-01-10T09:00', ticker: '7203', type: 'buy',  price: 2800, qty: 100, fee: 550, note: 'トヨタ買い' },
+    { id: 2, date: '2025-01-15T14:30', ticker: '7203', type: 'sell', price: 3050, qty: 100, fee: 550, note: 'トヨタ売り' },
+    { id: 3, date: '2025-01-20T10:00', ticker: '6758', type: 'buy',  price: 1950, qty: 200, fee: 880, note: 'ソニー買い' },
+    { id: 4, date: '2025-01-22T15:00', ticker: '6758', type: 'sell', price: 1870, qty: 200, fee: 880, note: 'ソニー売り' },
+    { id: 5, date: '2025-02-05T09:15', ticker: '9984', type: 'buy',  price: 8200, qty: 50,  fee: 990, note: 'SB買い' },
+    { id: 6, date: '2025-02-12T13:45', ticker: '9984', type: 'sell', price: 8950, qty: 50,  fee: 990, note: 'SB売り' },
+    { id: 7, date: '2025-02-18T10:00', ticker: '8306', type: 'buy',  price: 1320, qty: 300, fee: 660, note: '三菱UFJ買い' },
+    { id: 8, date: '2025-02-25T11:30', ticker: '8306', type: 'sell', price: 1280, qty: 300, fee: 660, note: '三菱UFJ売り' },
+    { id: 9, date: '2025-03-03T09:00', ticker: '4519', type: 'buy',  price: 3600, qty: 100, fee: 770, note: '中外製薬買い' },
+    { id: 10,date: '2025-03-10T14:00', ticker: '4519', type: 'sell', price: 3900, qty: 100, fee: 770, note: '中外製薬売り' },
+  ];
+  renderTradeTable();
+  calDate = new Date('2025-02-01');
+  alert('デモデータを読み込みました。「計算実行」を押してください。');
+}
+
+// Set default datetime
+document.getElementById('f-date').value = new Date().toISOString().slice(0, 16);
+renderCalendar();
+</script>
+
+</body>
+</html>
